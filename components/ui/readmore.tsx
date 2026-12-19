@@ -17,7 +17,7 @@ export const ReadMore = ({ text, amountOfWords = 36 }: ReadMoreProps) => {
   const endText = splittedText.slice(amountOfWords - 1).join(" ");
 
   return (
-    <p className="text-xs text-muted-foreground max-w-3xl">
+    <p className="text-sm text-muted-foreground max-w-3xl">
       {beginText}
       {itCanOverflow && (
         <>

@@ -13,6 +13,15 @@ export async function requireWorkspaceMember(workspaceId: string) {
         workspaceId,
       },
     },
+    include: {
+      user: {
+        select: {
+          name: true,
+          email: true,
+          imageUrl: true,
+        },
+      },
+    },
   });
 
   if (!member) forbidden();

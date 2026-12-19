@@ -33,7 +33,7 @@ export default async function NewTask({
       user={session!.user}
     >
       <div className="max-w-2xl mt-4">
-        <h1 className="text-4xl tracking-tight font-bold  mb-12">
+        <h1 className="text-4xl tracking-tight font-bold mb-12">
           Create Task for {workspace.name}
         </h1>
         <CreateTaskForm workspaceId={workspace.id} />

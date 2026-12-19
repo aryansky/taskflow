@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Status } from "@/lib/generated/prisma/enums";
+import { statusTextMap } from "@/lib/task-constants";
 import { cva } from "class-variance-authority";
 
 export const taskStatusVariants = cva(
@@ -29,12 +30,6 @@ export const taskStatusVariants = cva(
     },
   },
 );
-
-const statusTextMap: Record<Status, string> = {
-  TBD: "OPEN",
-  IN_PROGRESS: "ONGOING",
-  DONE: "COMPLETED",
-};
 
 export default function TaskStatus({
   status,

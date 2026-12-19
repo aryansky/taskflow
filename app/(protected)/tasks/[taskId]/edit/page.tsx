@@ -2,6 +2,8 @@ import prisma from "@/lib/prisma";
 import { forbidden, notFound } from "next/navigation";
 import UpdateTaskForm from "../../_components/UpdateTaskForm";
 import { requireWorkspaceMember } from "@/lib/workspace/guards";
+import MainContainer from "@/components/ui/layout/main-container";
+import { auth } from "@/lib/auth";
 
 export default async function EditTask({
   params,
@@ -13,11 +15,15 @@ export default async function EditTask({
     where: { id: taskId },
     include: {
       assignedTo: { select: { email: true } },
+      workspace: {
+        select: { name: true, id: true },
+      },
     },
   });
   if (!task) notFound();
 
   const membership = await requireWorkspaceMember(task.workspaceId);
+  const session = await auth();
 
   const canEditTask =
     membership.role === "OWNER" ||
@@ -27,17 +33,29 @@ export default async function EditTask({
   if (!canEditTask) forbidden();
 
   return (
-    <div className="max-w-xl mx-auto p-6">
-      <h1 className="text-4xl tracking-tight font-bold text-center mb-4">
-        Edit Task
-      </h1>
-      <UpdateTaskForm
-        taskId={task.id}
-        title={task.title}
-        description={task.description}
-        dueDate={task.dueDate}
-        assignedToEmail={task.assignedTo.email}
-      />
-    </div>
+    <MainContainer
+      breadcrumbs={[
+        { title: "workspaces", href: "/workspaces" },
+        {
+          title: `${task.workspace.name}`,
+          href: `/workspaces/${task.workspace.id}`,
+        },
+        { title: task.title, href: `/tasks/${task.id}` },
+        { title: "Edit", href: `/tasks/${task.id}/edit` },
+      ]}
+      backPath={`/tasks/${task.id}`}
+      user={session!.user}
+    >
+      <div className="max-w-2xl mt-4">
+        <h1 className="text-4xl tracking-tight font-bold mb-12">Edit Task</h1>
+        <UpdateTaskForm
+          taskId={task.id}
+          title={task.title}
+          description={task.description}
+          dueDate={task.dueDate}
+          assignedToEmail={task.assignedTo.email}
+        />
+      </div>
+    </MainContainer>
   );
 }

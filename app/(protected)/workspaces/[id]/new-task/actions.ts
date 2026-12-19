@@ -12,12 +12,12 @@ export async function createTask(
   workspaceId: string,
 ): Promise<TaskState> {
   const parsed = createTaskSchema.safeParse(data);
-  const membership = await requireWorkspaceMember(workspaceId);
-  if (membership.role !== "ADMIN" && membership.role !== "OWNER") forbidden();
-
   if (!parsed.success) {
     return { errors: z.flattenError(parsed.error).fieldErrors };
   }
+
+  const membership = await requireWorkspaceMember(workspaceId);
+  if (membership.role !== "ADMIN" && membership.role !== "OWNER") forbidden();
 
   if (parsed.data.dueDate) {
     const tomorrow = new Date();
@@ -48,15 +48,29 @@ export async function createTask(
     };
   }
 
-  const task = await prisma.task.create({
-    data: {
-      title: parsed.data.title,
-      description: parsed.data.description,
-      dueDate: parsed.data.dueDate,
-      assignedTo: { connect: { id: assignedToUser.id } },
-      createdBy: { connect: { id: membership.userId } },
-      workspace: { connect: { id: workspaceId } },
-    },
+  const task = await prisma.$transaction(async (tx) => {
+    const task = await tx.task.create({
+      data: {
+        title: parsed.data.title,
+        description: parsed.data.description,
+        dueDate: parsed.data.dueDate,
+        assignedTo: { connect: { id: assignedToUser.id } },
+        createdBy: { connect: { id: membership.userId } },
+        workspace: { connect: { id: workspaceId } },
+      },
+    });
+
+    await tx.workspaceActivityLog.create({
+      data: {
+        userId: membership.userId,
+        workspaceId,
+        taskId: task.id,
+        type: "TASK_CREATED",
+        message: `${membership.user.name || membership.user.email} created the task - "${task.title}"`,
+      },
+    });
+
+    return task;
   });
 
   return {

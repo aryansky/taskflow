@@ -57,19 +57,24 @@ export async function createInvite(
   expiresAt.setHours(23, 59, 59, 0);
   expiresAt.setDate(expiresAt.getDate() + 7);
 
-  await prisma.workspaceInvite.create({
-    data: {
-      workspace: {
-        connect: { id: workspaceId },
+  await prisma.$transaction(async (tx) => {
+    await tx.workspaceInvite.create({
+      data: {
+        workspaceId,
+        invitedById: membership.userId,
+        sentToId: user.id,
+        expiresAt,
       },
-      invitedBy: {
-        connect: { id: membership.userId },
+    });
+
+    await tx.workspaceActivityLog.create({
+      data: {
+        workspaceId,
+        userId: membership.userId,
+        type: "INVITE_SENT",
+        message: `${membership.user.name || membership.user.email} has invited ${user.name || user.email}`,
       },
-      sentTo: {
-        connect: { id: user.id },
-      },
-      expiresAt,
-    },
+    });
   });
 
   return {

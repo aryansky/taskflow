@@ -32,20 +32,22 @@ export async function createComment(
     };
   }
 
-  await prisma.comment.create({
-    data: {
-      text: parsed.data.text,
-      task: {
-        connect: {
-          id: task.id,
-        },
+  await prisma.$transaction(async (tx) => {
+    await tx.comment.create({
+      data: {
+        text: parsed.data.text,
+        taskId: task.id,
+        userId: membership.userId,
       },
-      user: {
-        connect: {
-          id: membership.userId,
-        },
+    });
+    await tx.workspaceActivityLog.create({
+      data: {
+        workspaceId: task.workspaceId,
+        userId: membership.userId,
+        type: "COMMENT_ADDED",
+        message: `${membership.user.name || membership.user.email} has commented on the task - "${task.title}"`,
       },
-    },
+    });
   });
 
   revalidatePath(`/tasks/${taskId}`);
@@ -58,7 +60,7 @@ export async function deleteComment(commentId: string) {
   const comment = await prisma.comment.findUnique({
     where: { id: commentId },
     include: {
-      task: { select: { workspaceId: true, id: true } },
+      task: { select: { workspaceId: true, id: true, title: true } },
     },
   });
   if (!comment) throw new Error("NO_COMMENT_FOUND");
@@ -74,10 +76,21 @@ export async function deleteComment(commentId: string) {
     throw new Error("FORBIDDEN");
   }
 
-  await prisma.comment.delete({
-    where: {
-      id: commentId,
-    },
+  await prisma.$transaction(async (tx) => {
+    await tx.comment.delete({
+      where: {
+        id: commentId,
+      },
+    });
+    await tx.workspaceActivityLog.create({
+      data: {
+        workspaceId: comment.task.workspaceId,
+        userId: membership.userId,
+        taskId: comment.task.id,
+        type: "COMMENT_ADDED",
+        message: `${membership.user.name || membership.user.email} has deleted a comment on the task - "${comment.task.title}"`,
+      },
+    });
   });
 
   revalidatePath(`/tasks/${comment.task.id}`);

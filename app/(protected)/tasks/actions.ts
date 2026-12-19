@@ -8,6 +8,7 @@ import { updateTaskSchema } from "./schema";
 import { TaskState } from "./types";
 import { requireWorkspaceMember } from "@/lib/workspace/guards";
 import { forbidden } from "next/navigation";
+import { statusTextMap } from "@/lib/task-constants";
 
 export async function updateTaskStatus(taskId: string, newStatus: Status) {
   const task = await prisma.task.findUnique({ where: { id: taskId } });
@@ -22,9 +23,20 @@ export async function updateTaskStatus(taskId: string, newStatus: Status) {
 
   if (!canUpdateStatus) forbidden();
 
-  await prisma.task.update({
-    where: { id: taskId },
-    data: { status: newStatus },
+  await prisma.$transaction(async (tx) => {
+    await tx.task.update({
+      where: { id: taskId },
+      data: { status: newStatus },
+    });
+    await tx.workspaceActivityLog.create({
+      data: {
+        workspaceId: task.workspaceId,
+        userId: membership.userId,
+        taskId,
+        type: "TASK_UPDATED",
+        message: `${membership.user.name || membership.user.email} updated the task - "${task.title}" to ${statusTextMap[newStatus]}`,
+      },
+    });
   });
 
   revalidatePath(`/workspaces/${task.workspaceId}`);
@@ -52,15 +64,26 @@ export async function updateTask(
     return { errors: z.flattenError(parsed.error).fieldErrors };
   }
 
-  await prisma.task.update({
-    where: {
-      id: task.id,
-    },
-    data: {
-      title: parsed.data.title,
-      description: parsed.data.description,
-      dueDate: parsed.data.dueDate,
-    },
+  await prisma.$transaction(async (tx) => {
+    await tx.task.update({
+      where: {
+        id: task.id,
+      },
+      data: {
+        title: parsed.data.title,
+        description: parsed.data.description,
+        dueDate: parsed.data.dueDate,
+      },
+    });
+    await tx.workspaceActivityLog.create({
+      data: {
+        workspaceId: task.workspaceId,
+        userId: membership.userId,
+        taskId,
+        type: "TASK_UPDATED",
+        message: `${membership.user.name || membership.user.email} updated the task - "${task.title}"`,
+      },
+    });
   });
 
   return {
@@ -73,7 +96,11 @@ export async function updateTask(
 export async function deleteTask(taskId: string) {
   const task = await prisma.task.findUnique({
     where: { id: taskId },
-    select: { workspaceId: true, assignedToId: true, createdById: true },
+    select: {
+      title: true,
+      workspaceId: true,
+      createdById: true,
+    },
   });
   if (!task) throw new Error("TASK_NOT_FOUND");
 
@@ -86,8 +113,21 @@ export async function deleteTask(taskId: string) {
 
   if (!canDeleteTask) forbidden();
 
-  await prisma.task.delete({
-    where: { id: taskId },
+  await prisma.$transaction(async (tx) => {
+    await tx.comment.deleteMany({
+      where: { taskId },
+    });
+    await tx.task.delete({
+      where: { id: taskId },
+    });
+    await tx.workspaceActivityLog.create({
+      data: {
+        workspaceId: task.workspaceId,
+        userId: membership.userId,
+        type: "TASK_DELETED",
+        message: `${membership.user.name || membership.user.email} deleted the task - "${task.title}"`,
+      },
+    });
   });
 
   return {

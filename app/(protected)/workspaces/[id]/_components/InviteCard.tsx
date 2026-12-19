@@ -55,7 +55,7 @@ export default function InviteCard({
   imageUrl,
   respondedAt,
 }: InviteCardProps) {
-  const expired = expiresAt < new Date();
+  const expired = expiresAt < new Date() && status === "PENDING";
 
   return (
     <div className="bg-neutral-200 dark:bg-neutral-900 max-w-xl rounded-md flex justify-between items-center gap-4 p-3 m-1">

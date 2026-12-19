@@ -215,8 +215,13 @@ export default function UpdateTaskForm({
                     <Button variant={"destructive"} asChild>
                       <AlertDialogAction
                         type="button"
-                        onClick={() => {
-                          deleteTask(taskId);
+                        onClick={async () => {
+                          const response = await deleteTask(taskId);
+                          if (response.success) {
+                            router.push(response.success.redirectPath);
+                          } else {
+                            throw new Error("Some error occured");
+                          }
                         }}
                       >
                         <Trash />

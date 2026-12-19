@@ -22,8 +22,9 @@ model User {
   sentInvites     WorkspaceInvite[] @relation("sentInvites")
   receivedInvites WorkspaceInvite[] @relation("receivedInvites")
 
-  memberships WorkspaceMember[]
-  comments    Comment[]
+  memberships           WorkspaceMember[]
+  comments              Comment[]
+  workspaceActivityLogs WorkspaceActivityLog[]
 }
 
 model Workspace {
@@ -34,9 +35,10 @@ model Workspace {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  invites WorkspaceInvite[] @relation("invites")
-  members WorkspaceMember[]
-  tasks   Task[]
+  invites      WorkspaceInvite[]      @relation("invites")
+  members      WorkspaceMember[]
+  tasks        Task[]
+  activityLogs WorkspaceActivityLog[]
 }
 
 model WorkspaceMember {
@@ -89,7 +91,8 @@ model Task {
   assignedToId String
   assignedTo   User   @relation("assignedTasks", fields: [assignedToId], references: [id])
 
-  comments Comment[]
+  comments     Comment[]
+  activityLogs WorkspaceActivityLog[]
 }
 
 model Comment {
@@ -101,6 +104,37 @@ model Comment {
   taskId    String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model WorkspaceActivityLog {
+  id          String                @id @default(cuid())
+  type        WorkspaceActivityType
+  workspaceId String
+  userId      String
+  taskId      String?
+  message     String
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  user      User      @relation(fields: [userId], references: [id])
+  task      Task?     @relation(fields: [taskId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([workspaceId, createdAt])
+}
+
+enum WorkspaceActivityType {
+  MEMBER_JOINED
+  MEMBER_LEFT
+  TASK_CREATED
+  TASK_COMPLETED
+  TASK_UPDATED
+  TASK_DELETED
+  COMMENT_ADDED
+  COMMENT_DELETED
+  INVITE_SENT
+  INVITE_ACCEPTED
+  INVITE_REJECTED
 }
 
 enum WorkspaceRole {

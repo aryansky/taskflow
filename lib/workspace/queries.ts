@@ -20,6 +20,14 @@ export function getWorkspaceWithTasks(workspaceId: string) {
           assignedTo: { select: { email: true } },
           createdBy: { select: { email: true } },
         },
+        orderBy: {
+          createdAt: "desc",
+        },
+      },
+      _count: {
+        select: {
+          members: true,
+        },
       },
     },
   });

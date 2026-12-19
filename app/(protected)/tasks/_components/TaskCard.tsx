@@ -3,6 +3,7 @@ interface TaskCardProps {
   title: string;
   assignedToEmail: string;
   createdByEmail: string;
+  description: string;
   createdAt: Date;
   dueDate: Date | null;
   status: Status;
@@ -12,7 +13,7 @@ interface TaskCardProps {
 import TaskStatus from "./TaskStatus";
 import { Status } from "@/lib/generated/prisma/enums";
 import TaskActions from "./TaskActions";
-import { Calendar } from "lucide-react";
+import { Calendar, Eye } from "lucide-react";
 import {
   Card,
   CardAction,
@@ -31,12 +32,13 @@ export default function TaskCard({
   title,
   assignedToEmail,
   dueDate,
+  description,
   status,
   showActions = false,
 }: TaskCardProps) {
   const isOverdue = dueDate && dueDate < new Date();
   return (
-    // <div className="w-full flex p-6 border last-of-type:rounded-b-2xl bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-900 transition">
+    // <div className="w-full flex border border-border p-6 rounded-lg bg-card dark:hover:bg-black/10 transition">
     //   <div className="w-full">
     //     <div className="flex justify-between items-center w-full">
     //       <h3 className="leading-none font-semibold text-md">{title}</h3>
@@ -57,7 +59,9 @@ export default function TaskCard({
     <Card className="w-full rounded-sm">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        <CardDescription>Assigned to {assignedToEmail}</CardDescription>
+        <CardDescription className="line-clamp-2">
+          {description}
+        </CardDescription>
         <CardAction>
           <TaskStatus status={status} isOverdue={isOverdue ?? undefined} />
         </CardAction>
@@ -65,12 +69,17 @@ export default function TaskCard({
       {/* <CardContent>
         <p>Hello</p>
       </CardContent> */}
-      <CardFooter className="flex-col gap-2 border-t">
+      <CardFooter className="flex justify-between">
         {/* <Button className="w-full">View</Button> */}
+        <div>
+          <p className="text-muted-foreground">Created by {assignedToEmail}</p>
+          <p className="text-muted-foreground">Assigned to {assignedToEmail}</p>
+        </div>
         <Link
           href={`/tasks/${taskId}`}
-          className={cn(buttonVariants({ variant: "default" }), "w-full")}
+          className={cn(buttonVariants({ variant: "default" }), "")}
         >
+          <Eye />
           View
         </Link>
       </CardFooter>

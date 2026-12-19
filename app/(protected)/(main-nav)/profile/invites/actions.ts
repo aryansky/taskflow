@@ -11,6 +11,7 @@ export async function inviteResponse(
   const session = await auth();
   if (!session) throw new Error("UNAUTHENTICATED");
   const userId = session.user.id;
+  const userName = session.user.name || session.user.email;
 
   await prisma.$transaction(async (tx) => {
     const invite = await tx.workspaceInvite.findUnique({
@@ -34,6 +35,35 @@ export async function inviteResponse(
     await tx.workspaceInvite.update({
       where: { id: invite.id },
       data: { status: response, respondedAt: new Date() },
+    });
+
+    const activities =
+      response === "ACCEPTED"
+        ? [
+            {
+              workspaceId: invite.workspaceId,
+              userId,
+              type: "INVITE_ACCEPTED" as const,
+              message: `${userName} accepted the invitation`,
+            },
+            {
+              workspaceId: invite.workspaceId,
+              userId,
+              type: "MEMBER_JOINED" as const,
+              message: `${userName} joined the workspace`,
+            },
+          ]
+        : [
+            {
+              workspaceId: invite.workspaceId,
+              userId,
+              type: "INVITE_REJECTED" as const,
+              message: `${userName} rejected the invitation`,
+            },
+          ];
+
+    await tx.workspaceActivityLog.createMany({
+      data: activities,
     });
   });
 
