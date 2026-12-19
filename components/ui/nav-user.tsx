@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import Link from "next/link";
 import { Button } from "./button";
+import LogoutButton from "./logout-button";
 
 export function NavUser({
   user,
@@ -48,7 +49,7 @@ export function NavUser({
           </div>
         </DropdownMenuTrigger>
         <DropdownMenuContent
-          className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+          className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg mt-2 lg:mb-2"
           side={"right"}
           align="end"
           sideOffset={4}
@@ -78,10 +79,7 @@ export function NavUser({
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
-            <Link href={"/api/auth/signout"}>
-              <LogOut />
-              Log out
-            </Link>
+            <LogoutButton />
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
