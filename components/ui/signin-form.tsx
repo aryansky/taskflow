@@ -48,9 +48,6 @@ export function SigninForm({
                 <GoogleSignInButton />
                 <GithubSignInButton />
               </Field>
-              <FieldDescription className="text-center">
-                Don&apos;t have an account? <a href="#">Sign up</a>
-              </FieldDescription>
             </FieldGroup>
           </form>
           <div className="relative hidden bg-muted md:block">

@@ -1,5 +1,6 @@
 import { getServerSession, NextAuthOptions } from "next-auth";
 import Google from "next-auth/providers/google";
+import GitHubProvider from "next-auth/providers/github";
 import prisma from "./prisma";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 
@@ -11,9 +12,25 @@ export const authOptions = {
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
       allowDangerousEmailAccountLinking: true,
     }),
+    GitHubProvider({
+      clientId: process.env.GITHUB_ID as string,
+      clientSecret: process.env.GITHUB_SECRET as string,
+      allowDangerousEmailAccountLinking: true,
+    }),
   ],
   session: {
     strategy: "database",
+  },
+  events: {
+    async linkAccount({ user, profile }) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          ...(user.name ? {} : { name: profile.name }),
+          ...(user.image ? {} : { image: profile.image }),
+        },
+      });
+    },
   },
   pages: {
     signIn: "/signin",

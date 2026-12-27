@@ -18,7 +18,7 @@ export async function requireWorkspaceMember(workspaceId: string) {
         select: {
           name: true,
           email: true,
-          imageUrl: true,
+          image: true,
         },
       },
     },
