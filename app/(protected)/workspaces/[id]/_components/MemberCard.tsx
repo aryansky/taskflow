@@ -4,7 +4,7 @@ interface MemberCardProps {
     user: {
       name: string | null;
       email: string;
-      imageUrl: string | null;
+      image: string | null;
     };
   };
 }
@@ -21,8 +21,8 @@ export default function MemberCard({ member }: MemberCardProps) {
     >
       <Avatar>
         <AvatarImage
-          key={member.user.imageUrl ?? undefined}
-          src={member.user.imageUrl ?? undefined}
+          key={member.user.image ?? undefined}
+          src={member.user.image ?? undefined}
           alt={member.user.name ?? "User avatar"}
         />
         <AvatarFallback>

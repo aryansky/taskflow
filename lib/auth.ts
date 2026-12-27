@@ -1,16 +1,19 @@
 import { getServerSession, NextAuthOptions } from "next-auth";
 import Google from "next-auth/providers/google";
 import prisma from "./prisma";
+import { PrismaAdapter } from "@auth/prisma-adapter";
 
 export const authOptions = {
+  adapter: PrismaAdapter(prisma),
   providers: [
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID as string,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+      allowDangerousEmailAccountLinking: true,
     }),
   ],
   session: {
-    strategy: "jwt",
+    strategy: "database",
   },
   pages: {
     signIn: "/signin",
@@ -18,49 +21,40 @@ export const authOptions = {
   secret: process.env.NEXTAUTH_SECRET,
   callbacks: {
     async signIn({ user }) {
-      const existingUser = await prisma.user.findUnique({
-        where: {
-          email: user.email!,
-        },
-      });
-      if (!existingUser) {
-        await prisma.user.create({
-          data: {
-            email: user.email!,
-            name: user.name,
-            imageUrl: user.image,
-          },
+      if (user.email) {
+        const existingUser = await prisma.user.findUnique({
+          where: { email: user.email },
+          select: { isActive: true },
         });
+        if (existingUser && !existingUser.isActive) {
+          return false;
+        }
       }
       return true;
     },
-    async jwt({ token, user, account }) {
-      if (account && user?.email) {
-        const dbUser = await prisma.user.findUnique({
-          where: { email: user.email },
-          select: {
-            id: true,
-            email: true,
-            imageUrl: true,
-          },
-        });
+    //   if (account && user?.email) {
+    //     const dbUser = await prisma.user.findUnique({
+    //       where: { email: user.email },
+    //       select: {
+    //         id: true,
+    //         email: true,
+    //         image: true,
+    //       },
+    //     });
 
-        if (dbUser) {
-          token.id = dbUser.id;
-          token.email = dbUser.email;
-          token.imageUrl = dbUser.imageUrl;
-        }
-      }
+    //     if (dbUser) {
+    //       token.id = dbUser.id;
+    //       token.email = dbUser.email;
+    //       token.image = dbUser.image;
+    //     }
+    //   }
 
-      return token;
-    },
-    async session({ session, token }) {
-      if (session.user) {
-        session.user.id = token.id as string;
-        session.user.email = token.email as string;
-        session.user.imageUrl = token.imageUrl as string;
-        session.user.name = token.name as string;
-        session.user.image = token.imageUrl as string;
+    //   return token;
+    // },
+    async session({ session, user }) {
+      if (session.user && user) {
+        session.user.id = user.id;
+        session.user.email = user.email;
       }
       return session;
     },

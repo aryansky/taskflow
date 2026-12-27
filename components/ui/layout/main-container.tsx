@@ -32,9 +32,9 @@ export type LayoutProps = {
   children: ReactNode;
   backPath?: string;
   user: {
-    name: string;
+    name: string | null;
     email: string;
-    imageUrl: string;
+    image: string | null;
   };
   breadcrumbs: BreadcrumbType[];
 };

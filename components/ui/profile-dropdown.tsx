@@ -23,8 +23,8 @@ export async function ProfileDropdown() {
         <Button variant="ghost" size="icon" className="rounded-full">
           <Avatar>
             <AvatarImage
-              key={session!.user.imageUrl ?? undefined}
-              src={session!.user.imageUrl ?? undefined}
+              key={session!.user.image ?? undefined}
+              src={session!.user.image ?? undefined}
               alt={session!.user.name ?? "User avatar"}
             />
             <AvatarFallback>

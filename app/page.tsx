@@ -7,9 +7,10 @@ export default async function Home() {
   if (session) {
     redirect("/dashboard");
   }
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center">
-      <h1 className="text-3xl font-bold">Internal Tasks App</h1>
+      <h1 className="text-3xl font-bold">Internal Tasks App </h1>
       <p className="mt-2 text-gray-500">Sign in to get started.</p>
       <div className="m-2">
         <LoginButton />

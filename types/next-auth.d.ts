@@ -5,10 +5,8 @@ declare module "next-auth" {
     user: {
       id: string;
       email: string;
-      role: string;
-      imageUrl: string;
-      name: string;
-      image: string;
+      name: string | null;
+      image: string | null;
     };
   }
 }

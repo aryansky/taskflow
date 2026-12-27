@@ -30,7 +30,7 @@ async function main() {
       return {
         name: `${capitalize(first)} ${capitalize(last)}`,
         email: user.email,
-        imageUrl: user.imageUrl,
+        image: user.imageUrl,
       };
     }),
     skipDuplicates: true,

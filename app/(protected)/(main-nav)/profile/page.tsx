@@ -15,10 +15,10 @@ export default async function Profile() {
       <article className="prose dark:prose-invert mx-auto h-full p-8">
         <div className="flex flex-col items-center">
           <h1>Profile</h1>
-          {user.imageUrl ? (
+          {user.image ? (
             <Image
               className="rounded-full"
-              src={user.imageUrl}
+              src={user.image}
               alt="User profile picture"
               width={200}
               height={200}
