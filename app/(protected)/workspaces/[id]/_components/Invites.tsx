@@ -1,11 +1,7 @@
 import prisma from "@/lib/prisma";
 import InviteCard from "./InviteCard";
 
-export default async function Invites({
-  workspaceId,
-}: {
-  workspaceId: string;
-}) {
+export default async function Invites({ workspaceId }: { workspaceId: string }) {
   const workspaceInvites = await prisma.workspaceInvite.findMany({
     where: {
       workspaceId: workspaceId,
@@ -14,19 +10,15 @@ export default async function Invites({
       sentTo: {
         select: {
           email: true,
-          imageUrl: true,
+          image: true,
         },
       },
     },
     orderBy: { createdAt: "desc" },
   });
 
-  const activeInvites = workspaceInvites.filter(
-    (i) => i.status === "PENDING" && i.expiresAt > new Date(),
-  );
-  const inviteHistory = workspaceInvites.filter(
-    (i) => i.status !== "PENDING" || i.expiresAt < new Date(),
-  );
+  const activeInvites = workspaceInvites.filter((i) => i.status === "PENDING" && i.expiresAt > new Date());
+  const inviteHistory = workspaceInvites.filter((i) => i.status !== "PENDING" || i.expiresAt < new Date());
 
   return (
     <section className="max-w-xl my-6">
@@ -39,7 +31,7 @@ export default async function Invites({
         activeInvites.map((invite) => {
           return (
             <InviteCard
-              imageUrl={invite.sentTo.imageUrl}
+              imageUrl={invite.sentTo.image}
               key={invite.id}
               email={invite.sentTo.email}
               createdAt={invite.createdAt}
@@ -60,7 +52,7 @@ export default async function Invites({
         inviteHistory.map((invite) => {
           return (
             <InviteCard
-              imageUrl={invite.sentTo.imageUrl}
+              imageUrl={invite.sentTo.image}
               key={invite.id}
               email={invite.sentTo.email}
               createdAt={invite.createdAt}

@@ -1,11 +1,11 @@
-import { PrismaClient, Status } from "@/lib/generated/prisma/client";
+import { PrismaClient, Status, User, WorkspaceRole } from "@/lib/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { seedUsers } from "./data/users";
 import { seedTaskTitles } from "./data/tasks";
 import { pickRandom } from "./utils/random";
 import { seedComments } from "./data/comments";
 import { randomDate } from "./utils/randomDate";
-import { seedWorkspaces } from "./data/workspaces";
+import { demoUserSeedWorkspaces, seedWorkspaces } from "./data/workspaces";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL,
@@ -36,29 +36,63 @@ async function main() {
     skipDuplicates: true,
   });
 
+  // Reset the database
   await prisma.comment.deleteMany({});
+  await prisma.workspaceActivityLog.deleteMany({});
   await prisma.task.deleteMany({});
   await prisma.workspaceInvite.deleteMany({});
   await prisma.workspaceMember.deleteMany({});
   await prisma.workspace.deleteMany({});
 
-  // Users used to create workspaces
-  const primaryUsersEmail = JSON.parse(process.env.PRIMARY_USERS ?? "[]");
+  const DEMO_EMAIL = "demo@taskflow.local";
 
-  if (primaryUsersEmail.length === 0)
-    throw new Error("PRIMARY_USERS not configured");
-
-  const primaryUsers = await prisma.user.findMany({
-    where: {
-      email: { in: primaryUsersEmail },
+  // CreateDemo User
+  const demoUser = await prisma.user.upsert({
+    where: { email: DEMO_EMAIL },
+    update: {},
+    create: {
+      email: DEMO_EMAIL,
+      name: "Demo User",
+      image: "https://cdn-icons-png.flaticon.com/512/5110/5110617.png",
+      emailVerified: new Date(),
     },
   });
 
-  if (primaryUsers.length !== primaryUsersEmail.length)
-    throw new Error("Primary Users have not been created");
+  if (!demoUser) throw new Error("Error, creating demo user");
 
-  // Create Workspaces
-  const workspaces = await Promise.all(
+  const allUsers = await prisma.user.findMany();
+  const users = allUsers.filter((user) => user.id !== demoUser.id);
+
+  // Create Demo User's Workspaces
+  await Promise.all(
+    demoUserSeedWorkspaces.map(async (workspace) => {
+      return await prisma.$transaction(async (tx) => {
+        const createdWorkspace = await tx.workspace.create({
+          data: {
+            name: workspace.name,
+            imageUrl: workspace.imageUrl,
+            description: workspace.description,
+          },
+        });
+
+        const owner = await tx.workspaceMember.create({
+          data: {
+            workspaceId: createdWorkspace.id,
+            userId: demoUser.id,
+            role: "OWNER",
+          },
+        });
+
+        return {
+          ...createdWorkspace,
+          owner: owner,
+        };
+      });
+    }),
+  );
+
+  // Create Workspaces with Owners
+  await Promise.all(
     seedWorkspaces.map(async (workspace) => {
       return await prisma.$transaction(async (tx) => {
         const createdWorkspace = await tx.workspace.create({
@@ -72,7 +106,7 @@ async function main() {
         const owner = await tx.workspaceMember.create({
           data: {
             workspaceId: createdWorkspace.id,
-            userId: pickRandom(primaryUsers).id,
+            userId: pickRandom(users).id,
             role: "OWNER",
           },
         });
@@ -82,65 +116,102 @@ async function main() {
     }),
   );
 
-  const users = await prisma.user.findMany();
+  const workspaces = await prisma.workspace.findMany();
+
+  const today = new Date();
+  const sixMonthsAgo = new Date(today);
+  sixMonthsAgo.setMonth(today.getMonth() - 6);
+  const sixMonthsFromNow = new Date(today);
+  sixMonthsFromNow.setMonth(today.getMonth() + 6);
 
   // Create workspace members with invites
   await Promise.all(
-    users.map(async (user) => {
-      const randomWorkspace = pickRandom(workspaces);
-      const expiresAtDate = randomDate(
-        new Date("2026-01-01"),
-        new Date("2026-08-01"),
-      );
-      await prisma.workspaceMember.upsert({
+    workspaces.map(async (workspace) => {
+      const workspaceOwner = await prisma.workspaceMember.findFirst({
         where: {
-          userId_workspaceId: {
-            userId: user.id,
-            workspaceId: randomWorkspace.id,
-          },
+          workspaceId: workspace.id,
+          role: "OWNER",
         },
-        update: {},
-        create: {
-          userId: user.id,
-          workspaceId: randomWorkspace.id,
-          role: pickRandom(["ADMIN", "MEMBER"]),
+        include: {
+          user: true,
+        },
+      });
+      const ownerId = workspaceOwner!.userId;
+
+      const roles: WorkspaceRole[] = ["ADMIN", "MEMBER"];
+      const workspaceUsers = users.reduce<{
+        accepted: User[];
+        rejected: User[];
+        pending: User[];
+      }>(
+        (acc, user) => {
+          const inviteStatus = pickRandom(["accepted", "rejected", "pending", "skip"] as const);
+          if (inviteStatus !== "skip" && user.id !== ownerId) {
+            acc[inviteStatus].push(user);
+          }
+          return acc;
+        },
+        { accepted: [], rejected: [], pending: [] },
+      );
+
+      if (ownerId !== demoUser.id) {
+        workspaceUsers.accepted.push(demoUser);
+      }
+
+      await prisma.workspaceMember.createMany({
+        data: workspaceUsers.accepted.map((user) => {
+          return {
+            userId: user.id,
+            workspaceId: workspace.id,
+            role: pickRandom(roles),
+          };
+        }),
+      });
+
+      const statuses = [
+        ["ACCEPTED", workspaceUsers.accepted],
+        ["REJECTED", workspaceUsers.rejected],
+        ["PENDING", workspaceUsers.pending],
+      ] as const;
+
+      await prisma.workspaceInvite.createMany({
+        data: statuses.flatMap(([status, list]) =>
+          list.map((user) => {
+            const createdAt = randomDate(sixMonthsAgo, today);
+            const expiresAt = randomDate(createdAt, sixMonthsFromNow);
+            const respondedBy = expiresAt < today ? expiresAt : today;
+
+            return {
+              workspaceId: workspace.id,
+              invitedById: ownerId,
+              sentToId: user.id,
+              status,
+              createdAt,
+              expiresAt,
+              respondedAt: status === "PENDING" ? null : randomDate(createdAt, respondedBy),
+            };
+          }),
+        ),
+      });
+
+      const invites = await prisma.workspaceInvite.findMany({
+        where: { workspaceId: workspace.id },
+        include: {
+          sentTo: true,
         },
       });
 
-      if (user.id !== randomWorkspace.owner.userId) {
-        await prisma.workspaceInvite.create({
-          data: {
-            workspaceId: randomWorkspace.id,
-            invitedById: randomWorkspace.owner.userId,
-            sentToId: user.id,
-            status: "ACCEPTED",
-            expiresAt: expiresAtDate,
-          },
-        });
-      }
-
-      for (let i = 0; i < randomInt(0, 5); i++) {
-        const otherWorkspace = pickRandom(
-          workspaces.filter((w) => w.id !== randomWorkspace.id),
-        );
-        const existingInvite = await prisma.workspaceInvite.findFirst({
-          where: {
-            workspaceId: otherWorkspace.id,
-            sentToId: user.id,
-          },
-        });
-        if (!existingInvite) {
-          await prisma.workspaceInvite.create({
-            data: {
-              workspaceId: otherWorkspace.id,
-              invitedById: otherWorkspace.owner.userId,
-              sentToId: user.id,
-              status: pickRandom(["PENDING", "REJECTED"]),
-              expiresAt: expiresAtDate,
-            },
-          });
-        }
-      }
+      await prisma.workspaceActivityLog.createMany({
+        data: invites.map((invite) => {
+          return {
+            userId: ownerId,
+            workspaceId: workspace.id,
+            type: "INVITE_SENT",
+            message: `${workspaceOwner!.user.name || workspaceOwner!.user.email} has invited - "${invite.sentTo.name || invite.sentTo.email}"`,
+            createdAt: invite.createdAt,
+          };
+        }),
+      });
     }),
   );
 
@@ -149,17 +220,21 @@ async function main() {
     workspaces.map(async (workspace) => {
       const TASK_COUNT = randomInt(35, 80);
       const workspaceMembers = await prisma.workspaceMember.findMany({
-        where: { workspaceId: workspace.id },
+        where: {
+          workspaceId: workspace.id,
+        },
+        include: {
+          user: true,
+        },
       });
-      const workspaceAdminOrOwnerMember = workspaceMembers.filter(
-        (wm) => wm.role !== "MEMBER",
-      );
+      const workspaceAdminOrOwner = workspaceMembers.filter((wm) => wm.role !== "MEMBER");
       for (let i = 0; i < TASK_COUNT; i++) {
-        const creator = pickRandom(workspaceAdminOrOwnerMember);
+        const creator = pickRandom(workspaceAdminOrOwner);
         const assignee = pickRandom(workspaceMembers);
-        const date = randomDate(new Date("2026-01-01"), new Date("2026-08-07"));
+        const createdAt = randomDate(sixMonthsAgo, today);
+        const dueDate = randomDate(createdAt, sixMonthsFromNow);
 
-        await prisma.task.create({
+        const task = await prisma.task.create({
           data: {
             workspaceId: workspace.id,
             title: pickRandom(seedTaskTitles),
@@ -168,7 +243,19 @@ async function main() {
             status: pickRandom(["TBD", "IN_PROGRESS", "DONE"]) as Status,
             createdById: creator.userId,
             assignedToId: assignee.userId,
-            dueDate: date,
+            dueDate,
+            createdAt,
+          },
+        });
+
+        await prisma.workspaceActivityLog.create({
+          data: {
+            userId: creator.userId,
+            workspaceId: workspace.id,
+            taskId: task.id,
+            type: "TASK_CREATED",
+            message: `${creator.user.name || creator.user.email} created the task - "${task.title}"`,
+            createdAt,
           },
         });
       }
@@ -180,13 +267,31 @@ async function main() {
   for (const task of tasks) {
     const workspaceMembers = await prisma.workspaceMember.findMany({
       where: { workspaceId: task.workspaceId },
+      include: { user: true },
     });
-    for (let i = 0; i < randomInt(1, 15); i++) {
+
+    const commentCount = randomInt(1, 20);
+
+    for (let i = 0; i < commentCount; i++) {
+      const membership = pickRandom(workspaceMembers);
+      const createdAt = randomDate(task.createdAt, today);
+
       await prisma.comment.create({
         data: {
           text: pickRandom(seedComments),
           taskId: task.id,
-          userId: pickRandom(workspaceMembers).userId,
+          userId: membership.user.id,
+          createdAt,
+        },
+      });
+      await prisma.workspaceActivityLog.create({
+        data: {
+          workspaceId: task.workspaceId,
+          userId: membership.user.id,
+          type: "COMMENT_ADDED",
+          taskId: task.id,
+          message: `${membership.user.name || membership.user.email} has commented on the task - "${task.title}"`,
+          createdAt,
         },
       });
     }

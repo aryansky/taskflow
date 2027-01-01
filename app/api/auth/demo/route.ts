@@ -13,6 +13,7 @@ export async function GET(request: Request) {
     create: {
       email: DEMO_EMAIL,
       name: "Demo User",
+      image: "https://cdn-icons-png.flaticon.com/512/5110/5110617.png",
       emailVerified: new Date(),
     },
   });

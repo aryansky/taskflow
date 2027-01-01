@@ -4,13 +4,7 @@ type Workspace = {
   description: string | undefined;
 };
 
-export const seedWorkspaces: Workspace[] = [
-  {
-    name: "Acme Corp",
-    imageUrl: "https://picsum.photos/seed/acme-corp/400/400",
-    description:
-      "Internal workspace for product development and company operations.",
-  },
+export const demoUserSeedWorkspaces: Workspace[] = [
   {
     name: "Nova Labs",
     imageUrl: "https://picsum.photos/seed/nova-labs/400/400",
@@ -27,6 +21,21 @@ export const seedWorkspaces: Workspace[] = [
     imageUrl: "https://picsum.photos/seed/launchpad/400/400",
     description:
       "Workspace for planning upcoming releases and product launches.",
+  },
+  {
+    name: "Atlas Technologies",
+    imageUrl: "https://picsum.photos/seed/atlas-technologies/400/400",
+    description:
+      "Cross-functional workspace for engineering, product, and design teams.",
+  },
+];
+
+export const seedWorkspaces: Workspace[] = [
+  {
+    name: "Acme Corp",
+    imageUrl: "https://picsum.photos/seed/acme-corp/400/400",
+    description:
+      "Internal workspace for product development and company operations.",
   },
   {
     name: "TaskFlow",
@@ -52,11 +61,5 @@ export const seedWorkspaces: Workspace[] = [
     name: "Quantum Works",
     imageUrl: "https://picsum.photos/seed/quantum-works/400/400",
     description: "Workspace dedicated to platform performance and scalability.",
-  },
-  {
-    name: "Atlas Technologies",
-    imageUrl: "https://picsum.photos/seed/atlas-technologies/400/400",
-    description:
-      "Cross-functional workspace for engineering, product, and design teams.",
   },
 ];
