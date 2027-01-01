@@ -16,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import GoogleSignInButton from "./google-signin-button";
 import GithubSignInButton from "./github-signin-button";
+import Link from "next/link";
 
 export function SigninForm({
   className,
@@ -80,6 +81,16 @@ export function SigninForm({
                     Create or Login to your TaskFlow account
                   </p>
                 </div>
+                <Field className="grid grid-cols-1 gap-4">
+                  <Link href={"/api/auth/demo"}>
+                    <Button variant="default" type="button" className="w-full">
+                      Login to Demo Account
+                    </Button>
+                  </Link>
+                </Field>
+                <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
+                  or sign in
+                </FieldSeparator>
                 <Field>
                   <FieldLabel htmlFor="email">Email</FieldLabel>
                   <Input

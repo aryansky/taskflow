@@ -32,43 +32,55 @@ export default async function AllWorkspaces() {
           Your Workspaces
         </h2>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 lg:gap-4 my-2">
-          {createdWorkspaces.map((w) => {
-            return (
-              <Link
-                className="rounded-3xl"
-                href={`/workspaces/${w.workspace.id}`}
-                key={w.id}
-              >
-                <WorkspaceCard
-                  workspaceId={w.workspace.id}
-                  imageUrl={w.workspace.imageUrl}
-                  description={w.workspace.description}
-                  name={w.workspace.name}
-                />
-              </Link>
-            );
-          })}
+          {createdWorkspaces.length > 0 ? (
+            createdWorkspaces.map((w) => {
+              return (
+                <Link
+                  className="rounded-3xl"
+                  href={`/workspaces/${w.workspace.id}`}
+                  key={w.id}
+                >
+                  <WorkspaceCard
+                    workspaceId={w.workspace.id}
+                    imageUrl={w.workspace.imageUrl}
+                    description={w.workspace.description}
+                    name={w.workspace.name}
+                  />
+                </Link>
+              );
+            })
+          ) : (
+            <span className="text-accent-foreground/60">
+              No workspaces found, try creating one ...
+            </span>
+          )}
         </div>
         <h2 className="text-xl tracking-tight font-semibold text-wrap mt-4">
-          Other Workspaces
+          Joined Workspaces
         </h2>
         <div className="grid grid-cols-1 lg:grid-cols-2  gap-4 my-2">
-          {joinedWorkspaces.map((w) => {
-            return (
-              <Link
-                className="rounded-3xl"
-                href={`/workspaces/${w.workspace.id}`}
-                key={w.id}
-              >
-                <WorkspaceCard
-                  workspaceId={w.workspace.id}
-                  imageUrl={w.workspace.imageUrl}
-                  description={w.workspace.description}
-                  name={w.workspace.name}
-                />
-              </Link>
-            );
-          })}
+          {joinedWorkspaces.length > 0 ? (
+            joinedWorkspaces.map((w) => {
+              return (
+                <Link
+                  className="rounded-3xl"
+                  href={`/workspaces/${w.workspace.id}`}
+                  key={w.id}
+                >
+                  <WorkspaceCard
+                    workspaceId={w.workspace.id}
+                    imageUrl={w.workspace.imageUrl}
+                    description={w.workspace.description}
+                    name={w.workspace.name}
+                  />
+                </Link>
+              );
+            })
+          ) : (
+            <span className="text-accent-foreground/60">
+              No workspaces found, try joining one ...
+            </span>
+          )}
         </div>
       </section>
     </MainContainer>
