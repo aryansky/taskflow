@@ -26,7 +26,6 @@ export default function TaskCard({
   dueDate,
   description,
   status,
-  showActions = false,
 }: TaskCardProps) {
   const isOverdue = dueDate && dueDate < new Date();
   return (

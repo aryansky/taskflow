@@ -11,11 +11,17 @@ export function getUserWorkspaceMemberships(userId: string) {
   });
 }
 
-export function getWorkspaceWithTasks(workspaceId: string) {
+export function getWorkspaceWithTasks(
+  workspaceId: string,
+  skipTasks?: number,
+  takeTasks?: number,
+  assignedToId?: string,
+) {
   return prisma.workspace.findUnique({
     where: { id: workspaceId },
     include: {
       tasks: {
+        where: { assignedToId },
         include: {
           assignedTo: { select: { email: true } },
           createdBy: { select: { email: true } },
@@ -23,10 +29,13 @@ export function getWorkspaceWithTasks(workspaceId: string) {
         orderBy: {
           createdAt: "desc",
         },
+        skip: skipTasks,
+        take: takeTasks,
       },
       _count: {
         select: {
           members: true,
+          tasks: { where: { assignedToId } },
         },
       },
     },

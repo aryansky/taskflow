@@ -10,56 +10,35 @@ import MainContainer from "@/components/ui/layout/main-container";
 import { Input } from "@/components/ui/input";
 import { Plus } from "lucide-react";
 import WorkspaceOverview from "./_components/WorkspaceOverview";
+import PageButtonGroup from "@/components/ui/page-button-group";
+
+const PAGE_SIZE = 10;
 
 export default async function Workspace({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ page?: string }>;
 }) {
   const session = await auth();
   if (!session) redirect("/api/auth/signin");
   const { id } = await params;
+  const query = await searchParams;
 
-  const workspace = await getWorkspaceWithTasks(id);
-  if (!workspace) notFound();
+  const membership = await requireWorkspaceMember(id);
+  if (!membership) notFound();
+  const isOwnerOrAdmin = membership.role === "ADMIN" || membership.role === "OWNER";
 
-  const membership = await requireWorkspaceMember(workspace.id);
+  const pageNumber = Math.max(1, Math.floor(Number(query.page)) || 1);
 
-  const isOwnerOrAdmin =
-    membership.role === "ADMIN" || membership.role === "OWNER";
-
-  const workspaceTasks = isOwnerOrAdmin
-    ? workspace.tasks
-    : workspace.tasks.filter(
-        (task) => task.assignedTo.email === session.user.email,
-      );
-
-  const tasksByStatus = workspace.tasks.reduce(
-    (acc, t) => {
-      if (t.status !== "DONE" && t.dueDate && t.dueDate < new Date()) {
-        acc.overDue++;
-        return acc;
-      }
-
-      if (t.status === "DONE") acc.completed++;
-      else if (t.status === "IN_PROGRESS") acc.inProgress++;
-      else if (t.status === "TBD") acc.toDo++;
-
-      return acc;
-    },
-    { completed: 0, inProgress: 0, toDo: 0, overDue: 0 },
+  const workspace = await getWorkspaceWithTasks(
+    id,
+    (pageNumber - 1) * PAGE_SIZE,
+    PAGE_SIZE,
+    isOwnerOrAdmin ? undefined : session.user.id,
   );
-
-  const taskDueThisWeek = workspace.tasks.filter((t) => {
-    if (
-      t.dueDate &&
-      t.dueDate > new Date() &&
-      t.dueDate.getDay() > new Date().getDay() - 7
-    ) {
-      return true;
-    }
-    return false;
-  });
+  if (!workspace) notFound();
 
   return (
     <MainContainer
@@ -84,7 +63,7 @@ export default async function Workspace({
         )
       }
     >
-      <section className="flex justify-between my-6 w-full">
+      <section id="page-top" className="flex justify-between my-6 w-full">
         <div className="grow mx-auto min-[86rem]:mx-0">
           <div className="flex gap-4 items-center justify-between border rounded-2xl py-2 px-6 mt-8 bg-card text-card-foreground">
             <h2 className="font-bold text-2xl">Tasks</h2>
@@ -100,34 +79,32 @@ export default async function Workspace({
               )}
             </div>
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-1 gap-4 my-4">
-            {workspaceTasks.length === 0 ? (
-              <h2 className="text-xl font-semibold my-6">No tasks found</h2>
-            ) : (
-              workspaceTasks.map((task) => {
-                return (
-                  // <Link href={`/tasks/${task.id}`} key={task.id}>
-                  <TaskCard
-                    {...task}
-                    key={task.id}
-                    taskId={task.id}
-                    assignedToEmail={task.assignedTo.email}
-                    createdByEmail={task.createdBy.email}
-                  />
-                  // </Link>
-                );
-              })
-            )}
+          <div key={pageNumber} id="tasks" className="grid grid-cols-1 gap-4 my-4">
+            {workspace.tasks.map((task, index) => (
+              <div
+                key={task.id}
+                className="animate-in fade-in slide-in-from-bottom-3 duration-300 fill-mode-backwards motion-reduce:animate-none"
+                style={{ animationDelay: `${index * 40}ms` }}
+              >
+                <TaskCard
+                  {...task}
+                  taskId={task.id}
+                  assignedToEmail={task.assignedTo.email}
+                  createdByEmail={task.createdBy.email}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="flex w-full items-center justify-center mt-8">
+            <PageButtonGroup
+              currentPage={pageNumber}
+              pageCount={Math.ceil(workspace._count.tasks / 10)}
+              url={`/workspaces/${workspace.id}`}
+            />
           </div>
         </div>
         <div className="hidden mt-8 pl-4 min-[86rem]:flex grow min-w-sm mx-auto flex-1 flex-col gap-4">
-          <WorkspaceOverview
-            workspaceId={workspace.id}
-            tasks={tasksByStatus}
-            memberCount={workspace._count.members}
-            taskCount={workspace.tasks.length}
-            taskDueThisWeekCount={taskDueThisWeek.length}
-          />
+          <WorkspaceOverview workspaceId={workspace.id} workspaceMemberCount={workspace._count.members} />
         </div>
       </section>
     </MainContainer>
