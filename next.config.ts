@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
-        hostname: "https://githubusercontent.com",
+        hostname: "avatars.githubusercontent.com",
       },
     ],
   },

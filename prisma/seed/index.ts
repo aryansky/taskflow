@@ -53,7 +53,7 @@ async function main() {
     create: {
       email: DEMO_EMAIL,
       name: "Demo User",
-      image: "https://cdn-icons-png.flaticon.com/512/5110/5110617.png",
+      image: "https://avatars.githubusercontent.com/u/79841477?v=4",
       emailVerified: new Date(),
     },
   });

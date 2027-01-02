@@ -5,8 +5,15 @@ import EmailProvider from "next-auth/providers/email";
 import prisma from "./prisma";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 
+const baseAdapter = PrismaAdapter(prisma);
+
 export const authOptions = {
-  adapter: PrismaAdapter(prisma),
+  adapter: {
+    ...baseAdapter,
+    deleteSession: async (sessionToken: string) => {
+      await prisma.session.deleteMany({ where: { sessionToken } });
+    },
+  },
   providers: [
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID as string,

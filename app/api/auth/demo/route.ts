@@ -13,15 +13,13 @@ export async function GET(request: Request) {
     create: {
       email: DEMO_EMAIL,
       name: "Demo User",
-      image: "https://cdn-icons-png.flaticon.com/512/5110/5110617.png",
+      image: "https://avatars.githubusercontent.com/u/79841477?v=4",
       emailVerified: new Date(),
     },
   });
 
   const rawToken = randomBytes(32).toString("hex");
-  const hashedToken = createHash("sha256")
-    .update(`${rawToken}${process.env.NEXTAUTH_SECRET}`)
-    .digest("hex");
+  const hashedToken = createHash("sha256").update(`${rawToken}${process.env.NEXTAUTH_SECRET}`).digest("hex");
 
   await prisma.verificationToken.create({
     data: {
