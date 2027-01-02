@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { Fragment, ReactNode } from "react";
 import { Separator } from "../separator";
 import { ThemeToggle } from "../theme-toggle";
 import PageTitle from "../page-title";
@@ -59,24 +59,16 @@ export default function MainContainer({
             <Breadcrumb className="hidden md:block">
               <BreadcrumbList>
                 {breadcrumbs.length > 1 &&
-                  breadcrumbs.map((bc) => {
-                    if (bc.title === breadcrumbs[breadcrumbs.length - 1].title)
-                      return;
-                    return (
-                      <>
-                        <BreadcrumbItem>
-                          <BreadcrumbLink href={bc.href}>
-                            {bc.title}
-                          </BreadcrumbLink>
-                        </BreadcrumbItem>
-                        <BreadcrumbSeparator />
-                      </>
-                    );
-                  })}
+                  breadcrumbs.slice(0, -1).map((bc) => (
+                    <Fragment key={bc.href}>
+                      <BreadcrumbItem>
+                        <BreadcrumbLink href={bc.href}>{bc.title}</BreadcrumbLink>
+                      </BreadcrumbItem>
+                      <BreadcrumbSeparator />
+                    </Fragment>
+                  ))}
                 <BreadcrumbItem>
-                  <BreadcrumbPage>
-                    {breadcrumbs[breadcrumbs.length - 1].title}
-                  </BreadcrumbPage>
+                  <BreadcrumbPage>{breadcrumbs[breadcrumbs.length - 1].title}</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
@@ -108,24 +100,15 @@ export default function MainContainer({
             <div className="flex items-center gap-4">
               {showWorkspaceImage && (
                 <div className="w-[125] h-[100]">
-                  <WorkspaceImage
-                    size={100}
-                    imageUrl={workspaceImage ?? null}
-                  />
+                  <WorkspaceImage size={100} imageUrl={workspaceImage ?? null} />
                 </div>
               )}
               <div className="w-full">
                 <div className="flex justify-between items-center">
-                  {heading && (
-                    <PageTitle className={headingClassName}>
-                      {heading}
-                    </PageTitle>
-                  )}
+                  {heading && <PageTitle className={headingClassName}>{heading}</PageTitle>}
                   {actions}
                 </div>
-                {description && (
-                  <ReadMore text={description} amountOfWords={64} />
-                )}
+                {description && <ReadMore text={description} amountOfWords={64} />}
               </div>
             </div>
             {children}
